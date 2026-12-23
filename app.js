@@ -490,11 +490,19 @@ const minnie = new MinnieMax({
     boardEl.addEventListener("click", (e) => (minnie.editing ? paint : tap)(minnie, e));
     boardEl.addEventListener("pointermove", (e) => pointAt(minnie, e));
     boardEl.addEventListener("pointerleave", () => hover(null));
-    placeEl.addEventListener("click", () => trying && play(minnie, trying));
+    // From the keyboard, go back to the board: the button that was pressed is about to turn off.
+    const toBoard = (e, at) => { if (e.detail === 0) (crossings[at].disabled ? squares.find((el) => !el.disabled) : crossings[at])?.focus(); };
+    placeEl.addEventListener("click", (e) => {
+      if (!trying) return;
+      const { at } = trying;
+      if (play(minnie, trying)) toBoard(e, at);
+    });
     turnWallEl.addEventListener("click", () => trying && tryWall(minnie, turned(trying)));
-    cancelEl.addEventListener("click", () => {
+    cancelEl.addEventListener("click", (e) => {
+      const { at } = trying;
       trying = null;
       render(minnie);
+      toBoard(e, at);
     });
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || !trying || document.querySelector("dialog[open]")) return;
