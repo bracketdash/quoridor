@@ -6,7 +6,7 @@
     <title>Quoridor Helper</title>
     <meta name="description" content="Play Quoridor, or set up a game in progress, and see the best step or wall: MinnieMax looks ahead to find it, or plays either side." />
     <link rel="icon" href="https://bracketdash.github.io/hatchlings/images/egg.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/playset@1/playset.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/playset@^1.3/playset.css" />
     <link rel="stylesheet" href="https://bracketdash.github.io/hatchlings/plugs.css" />
     <link rel="stylesheet" href="styles.css" />
     <script>try { document.documentElement.dataset.psTheme = localStorage.getItem("ps-theme") || "auto"; } catch (e) { document.documentElement.dataset.psTheme = "auto"; }</script>
@@ -60,10 +60,10 @@
             <button type="button" id="turn-wall">Turn it</button>
             <button type="button" id="cancel" class="ps-btn--quiet">Cancel</button>
           </div>
-          <p class="hint ps-hint" id="hint"></p>
+          <p class="ps-hint ps-hint--board" id="hint"></p>
         </div>
         <div class="ps-pane ps-pane--middle">
-          <div class="tools">
+          <div class="ps-row">
             <button type="button" id="switch-turn"></button>
             <button type="button" id="edit">Edit board</button>
           </div>
@@ -90,10 +90,10 @@
         </footer>
       </div>
     </main>
-    <script src="https://cdn.jsdelivr.net/npm/playset@1/playset.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/playset@1/plugins/utils/playset-utils.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/minnie-max@7/minnie-max.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/minnie-max@7/minnie-max-controls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/playset@^1.3/playset.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/playset@^1.3/plugins/utils/playset-utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/minnie-max@^7.1/minnie-max.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/minnie-max@^7.1/minnie-max-controls.js"></script>
     <script src="quoridor.js"></script>
     <script src="app.js"></script>
   </body>
