@@ -100,9 +100,16 @@ function buildBoard() {
 }
 
 function drawWall({ at, dir }, cls) {
+  // One that's there already is left alone, as it may be moving.
+  const key = `${at} ${dir}`, same = cls !== "hover" && [...boardEl.querySelectorAll(".wall.old")].find((w) => w.dataset.wall === key);
+  if (same) {
+    same.className = `wall ${DIR_CLASS[dir]} ${cls}`;
+    return;
+  }
   const el = document.createElement("i");
   const r = 2 * Math.floor(at / Q.CROSS) + 1, c = 2 * (at % Q.CROSS) + 1;
   el.className = `wall ${DIR_CLASS[dir]} ${cls}`;
+  el.dataset.wall = key;
   el.style.gridArea = dir === Q.ACROSS ? `${r + 1} / ${c} / span 1 / span 3` : `${r} / ${c + 1} / span 3 / span 1`;
   boardEl.appendChild(el);
 }
@@ -141,7 +148,7 @@ function render(minnie) {
     el.setAttribute("aria-label", label);
   });
 
-  boardEl.querySelectorAll(".wall:not(.hover)").forEach((el) => el.remove());
+  boardEl.querySelectorAll(".wall:not(.hover)").forEach((el) => el.classList.add("old")); // until it's drawn again
   const wallsOn = minnie.editing ? brush === "wall" : mine && state.left[player - 1] > 0;
   crossings.forEach((el, at) => {
     const dir = +state.walls[at];
@@ -156,6 +163,7 @@ function render(minnie) {
   if (best && best.dir && !sameWall(best, trying)) drawWall(best, "best");
   const problem = trying ? Q.wallProblem(state, player, trying.at, trying.dir) : "";
   if (trying) drawWall(trying, problem ? "mine bad" : "mine");
+  boardEl.querySelectorAll(".wall.old").forEach((el) => el.remove());
   if (!wallsOn) hover(null);
 
   const reach = Q.boardProblem(state.p, state.walls) !== "path"; // an edited board may shut a pawn in
@@ -245,6 +253,59 @@ function hintText(minnie, state, player, { over, drawn, problem }) {
   return `Best move, looking ${plural(depth, "move")} ahead: ${what}.`;
 }
 
+/* ---------- showing a move happen ---------- */
+
+/** How many times normal speed to play: the switch in the header (speed.js, shared by all the apps). */
+const rate = () => window.AnimationSpeed?.rate() ?? 1;
+const isCalm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+let played = null; // the move just tapped in, for animate()
+let seen = null;   // the last step drawn, so only a new move is animated
+let moving = [];   // the animations running now
+
+function run(el, frames, options) {
+  const a = el.animate(frames, { fill: "backwards", ...options });
+  a.playbackRate = rate();
+  moving.push(a);
+  return a;
+}
+
+/** Stop what's playing: the board is up to date already, so it's just drawn as it is. */
+function stopMoving() {
+  moving.forEach((a) => a.cancel());
+  moving = [];
+}
+
+/**
+ * Show the last move happening: the pawn slides over, or the wall slides along its gap into place. The
+ * board underneath is already up to date. Only for a new move, not for Undo, editing or a reload.
+ */
+function animate(minnie) {
+  const { history } = minnie;
+  const now = history[history.length - 1], before = history[history.length - 2];
+  if (now === seen) return; // only a setting changed
+  const isNew = !!before && before === seen, mine = played;
+  seen = now;
+  played = null;
+  stopMoving();
+  if (!isNew || isCalm()) return;
+  const { wall, from } = lastChange(minnie), k = before.player - 1;
+  const move = wall !== undefined ? { at: wall, dir: +now.state.walls[wall] } : { to: now.state.p[k] };
+  if (now.player === before.player || !Q.isLegal(before.state, before.player, move)) return; // the board was edited, or the turn handed over
+  const SLIDE = 340;
+  // These set `translate`, not `transform`, which turns the pawns the right way up on a turned board.
+  if (move.dir) {
+    // Your own wall is there already, from trying it out: it only drops in. MinnieMax's comes from its own side.
+    const el = [...boardEl.querySelectorAll(".wall")].find((w) => w.dataset.wall === `${move.at} ${move.dir}`);
+    const u = boardEl.clientWidth / 334, way = (k ? -57 : 57) * u;
+    run(el, mine ? [{ scale: "1.12" }, { scale: "1" }] : [{ translate: move.dir === Q.ACROSS ? `${way}px 0px` : `0px ${way}px`, opacity: 0 }, { translate: "0px 0px" }],
+      { duration: mine ? 180 : SLIDE, easing: "ease-out" });
+  } else {
+    const a = squares[from], z = squares[move.to];
+    run(z.firstChild, [{ translate: `${a.offsetLeft - z.offsetLeft}px ${a.offsetTop - z.offsetTop}px`, zIndex: 5 }, { translate: "0px 0px", zIndex: 5 }], { duration: SLIDE, easing: "ease-in-out" });
+  }
+  minnie.minMoveTime = (SLIDE + 300) / rate(); // MinnieMax's next move waits for this one to play out
+}
+
 /* ---------- thinking ---------- */
 
 function think(minnie) {
@@ -265,6 +326,7 @@ function play(minnie, move) {
   const { state, player } = current(minnie);
   if (!Q.isLegal(state, player, move)) return false;
   const next = Q.getNextState(state, player, move);
+  played = move;
   minnie.pushState(next.state, next.player); // onChange thinks about the new board
   return true;
 }
@@ -419,7 +481,10 @@ const minnie = new MinnieMax({
   isGameOver: ({ state }) => Q.isOver(state),
   getStateKey: ({ state, player }) => Q.keyOf(state, player),
   isValidState: ({ state }) => Q.isValid(state),
-  onChange: ({ minnie }) => think(minnie),
+  onChange: ({ minnie }) => {
+    think(minnie);
+    animate(minnie);
+  },
   onReady: ({ minnie }) => {
     boardEl.addEventListener("click", (e) => (minnie.editing ? paint : tap)(minnie, e));
     boardEl.addEventListener("pointermove", (e) => pointAt(minnie, e));
@@ -452,12 +517,14 @@ const minnie = new MinnieMax({
       render(minnie);
     });
     flipEl.addEventListener("click", () => {
+      stopMoving();
       turnAround(!flipped);
       Playset.store.write(FLIP_KEY, flipped);
       render(minnie);
     });
     undoEl.addEventListener("click", () => minnie.undo());
     turnEl.addEventListener("click", () => minnie.switchTurn());
+    editEl.addEventListener("click", stopMoving);
     editEl.addEventListener("click", () => (minnie.editing ? stopEditing(minnie) : startEditing(minnie)));
     window.QuoridorApp = {
       minnie, play,
