@@ -1,0 +1,205 @@
+/* Quoridor Helper: only what's particular to this app.
+   The frame, controls, pieces and the turn line come from Playset (playset.css). */
+
+/* ---------- board ---------- */
+
+/* Sizes are in units (--u) of a 334-unit board: squares of 30 with gaps of 8. app.js
+   counts in the same units, to work out which gap a tap is nearest. */
+.board {
+  --u: 1px;
+  --wall: #6a4526;
+  background: var(--ps-wood-edge);
+  border-radius: calc(4 * var(--u));
+  box-shadow: 0 0 0 4px var(--ps-surface-3);
+  display: grid;
+  grid-template: repeat(8, calc(30 * var(--u)) calc(8 * var(--u))) calc(30 * var(--u)) / repeat(8, calc(30 * var(--u)) calc(8 * var(--u))) calc(30 * var(--u));
+  height: calc(334 * var(--u));
+  margin: 8px auto 0;
+  position: relative;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  width: calc(334 * var(--u));
+}
+
+.board:not(.waiting, .over) { cursor: pointer; }
+
+.square {
+  --ps-ring-gap: var(--ps-wood);
+  align-items: center;
+  background: var(--ps-wood);
+  border-radius: calc(4 * var(--u));
+  display: flex;
+  justify-content: center;
+  position: relative;
+}
+
+/* The far side each pawn is heading for, in its color. */
+.square.home-b { background: color-mix(in srgb, var(--ps-piece-blue) 26%, var(--ps-wood)); }
+.square.home-r { background: color-mix(in srgb, var(--ps-piece-red) 26%, var(--ps-wood)); }
+
+.square > .ps-dot {
+  --ps-dot-size: calc(23 * var(--u));
+  position: relative;
+  z-index: 3;
+}
+
+.square > .ps-dot.none { display: none; }
+
+/* Where the pawn can step. */
+.square.target:not(.best)::after {
+  background: var(--ps-piece-dark);
+  border-radius: 50%;
+  content: "";
+  height: calc(9 * var(--u));
+  opacity: 0.55;
+  position: absolute;
+  width: calc(9 * var(--u));
+  z-index: 3;
+}
+
+/* Where the last step came from. */
+.square.was { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ps-piece-dark) 45%, transparent); }
+
+/* A tap on a square that can't be stepped to is about the gap beside it, so it goes to the board. */
+.square:disabled {
+  cursor: inherit;
+  opacity: 1;
+  pointer-events: none;
+}
+
+.square:not(:disabled):hover { background: color-mix(in srgb, var(--ps-accent) 25%, var(--ps-wood)); }
+
+.square:focus-visible,
+.crossing:focus-visible {
+  outline: 3px solid var(--ps-accent);
+  outline-offset: 1px;
+  z-index: 6;
+}
+
+.crossing { position: relative; }
+
+.crossing:disabled { pointer-events: none; }
+
+/* ---------- walls ---------- */
+
+.wall {
+  background: var(--wall);
+  border-radius: calc(2.5 * var(--u));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+  margin: calc(1 * var(--u));
+  pointer-events: none;
+  z-index: 2;
+}
+
+.wall.newest { box-shadow: 0 0 0 2px var(--ps-piece-yellow); }
+
+.wall.hover { opacity: 0.3; }
+
+.wall.best {
+  background: repeating-linear-gradient(var(--along), var(--ps-accent-press) 0 calc(6 * var(--u)), #fff calc(6 * var(--u)) calc(10 * var(--u)));
+  box-shadow: 0 0 0 1.5px var(--ps-accent-press);
+}
+
+.wall.across { --along: 90deg; }
+.wall.updown { --along: 0deg; }
+
+.wall.mine {
+  background: var(--ps-accent-press);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ps-accent-press);
+  z-index: 4;
+}
+
+.wall.mine.bad {
+  background: #b73b34;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #b73b34;
+}
+
+/* ---------- the shortest ways ---------- */
+
+.paths {
+  height: 100%;
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  width: 100%;
+  z-index: 1;
+}
+
+.paths path {
+  fill: none;
+  stroke-dasharray: 1 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3.5;
+}
+
+.paths .b { stroke: var(--ps-piece-blue); }
+.paths .r { stroke: var(--ps-piece-red); }
+
+.board.editing {
+  outline: 2px dashed var(--ps-accent);
+  outline-offset: 6px;
+}
+
+/* ---------- the rest ---------- */
+
+.sides {
+  display: flex;
+  font-size: var(--ps-text-sm);
+  gap: var(--ps-space-2) var(--ps-space-5);
+  justify-content: center;
+  margin-bottom: var(--ps-space-4);
+}
+
+.side {
+  align-items: center;
+  color: var(--ps-muted);
+  display: flex;
+  gap: var(--ps-space-2);
+}
+
+.side b { color: var(--ps-ink); }
+
+.side .ps-dot { --ps-dot-size: 14px; }
+
+.setup {
+  margin: 0 auto var(--ps-space-4);
+  max-width: 334px;
+}
+
+.setup .ps-segmented { display: flex; }
+
+.wall-tools {
+  display: flex;
+  gap: var(--ps-space-2);
+  justify-content: center;
+  margin-top: var(--ps-space-4);
+}
+
+.setup[hidden],
+.wall-tools[hidden] { display: none; }
+
+.hint {
+  margin: var(--ps-space-3) 6px 0;
+  min-height: 2.8em;
+  text-align: center;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ps-space-2);
+  justify-content: center;
+  margin-top: var(--ps-space-4);
+}
+
+.ways {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--ps-space-4);
+}
+
+@media (min-width: 960px) {
+  .ps-pane > .tools { margin-top: 0; }
+}

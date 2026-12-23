@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Quoridor Helper</title>
+    <meta name="description" content="Play Quoridor, or set up a game in progress, and see the best step or wall: MinnieMax looks ahead to find it, or plays either side." />
+    <link rel="icon" href="https://bracketdash.github.io/hatchlings/images/egg.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/playset@1/playset.css" />
+    <link rel="stylesheet" href="https://bracketdash.github.io/hatchlings/plugs.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <script>try { document.documentElement.dataset.psTheme = localStorage.getItem("ps-theme") || "auto"; } catch (e) { document.documentElement.dataset.psTheme = "auto"; }</script>
+    <meta name="theme-color" content="#28343f" />
+  </head>
+  <body>
+    <main class="ps-app">
+      <header class="ps-header">
+        <a class="ps-home egg" href="https://bracketdash.github.io/hatchlings/" aria-label="All Hatchlings" title="All Hatchlings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1.8c4.4 0 7.8 6.3 7.8 11.6a7.8 7.8 0 0 1-15.6 0C4.2 8.1 7.6 1.8 12 1.8z" /><path d="M4.4 11.8l3.4 2.7 2.7-3.3 3 3.3 2.7-3.3 3.4 2.6" /></svg>
+        </a>
+        <h1>Quoridor Helper</h1>
+        <div class="ps-header__tools">
+          <ps-help>
+            <h2>How to play Quoridor</h2>
+            <p>Quoridor is a race for two across a 9 by 9 board. You each have a pawn and ten walls, and the first pawn to reach the far side wins.</p>
+            <h3>On your turn</h3>
+            <p>Do one of these two things:</p>
+            <ul>
+              <li><b>Step</b> your pawn one square up, down, left or right. It can't go through a wall.</li>
+              <li><b>Put down a wall</b> in the gaps between squares. It's two squares long, it stays for the rest of the game, and it blocks both of you.</li>
+            </ul>
+            <h3>Jumping</h3>
+            <p>If the other pawn is right in front of you, you can jump straight over it. If a wall or the edge of the board is behind it, you step to its left or right instead.</p>
+            <h3>Walls</h3>
+            <p>Walls can touch, but they can't cross or overlap. You can never shut a pawn in: each side must always have some way to the far side.</p>
+            <h3>Tips</h3>
+            <ul>
+              <li>Count steps. Whoever has the shorter way is winning the race, but walls left count for a lot too.</li>
+              <li>A good wall costs the other side several steps and costs you none.</li>
+              <li>Don't use up your walls early. The player with the last few often decides how it ends.</li>
+            </ul>
+          </ps-help>
+          <ps-theme-toggle></ps-theme-toggle>
+        </div>
+      </header>
+      <div class="ps-container ps-panes">
+        <div class="ps-pane">
+          <p class="ps-turn" id="status" aria-live="polite"></p>
+          <div class="sides" id="sides"></div>
+          <div class="setup" id="setup" hidden>
+            <div class="ps-segmented" id="brushes" role="group" aria-label="What a tap changes">
+              <button type="button" data-brush="wall">Walls</button>
+              <button type="button" data-brush="b">Blue pawn</button>
+              <button type="button" data-brush="r">Red pawn</button>
+            </div>
+          </div>
+          <div class="board" id="board" role="group" aria-label="Board"></div>
+          <div class="wall-tools" id="wall-tools" role="group" aria-label="Your wall">
+            <button type="button" class="ps-btn--primary" id="place">Place wall</button>
+            <button type="button" id="turn-wall">Turn it</button>
+            <button type="button" id="cancel" class="ps-btn--quiet">Cancel</button>
+          </div>
+          <p class="hint ps-hint" id="hint"></p>
+        </div>
+        <div class="ps-pane ps-pane--middle">
+          <div class="tools">
+            <button type="button" id="switch-turn"></button>
+            <button type="button" id="edit">Edit board</button>
+          </div>
+          <div class="minniemax"></div>
+          <label class="ps-check ways"><input type="checkbox" id="ways" /> Show each side's shortest way</label>
+        </div>
+      </div>
+      <div class="ps-container app-foot">
+        <section class="built-with" aria-labelledby="built-with">
+          <h2 id="built-with">Built with</h2>
+          <div class="plugs">
+            <a class="plug" href="https://bracketdash.github.io/playset/">
+              <img src="https://bracketdash.github.io/hatchlings/images/playset.svg" alt="" width="56" height="56" loading="lazy" />
+              <span><b>Playset</b> The UI kit this helper wears: phone-first controls, light and dark, and a help window, from one stylesheet.</span>
+            </a>
+            <a class="plug" href="https://bracketdash.github.io/minnie-max/">
+              <img src="https://bracketdash.github.io/hatchlings/images/minniemax.webp" alt="" width="56" height="56" loading="lazy" />
+              <span><b>MinnieMax</b> The look-ahead engine behind this helper: it suggests the best move, or plays either side.</span>
+            </a>
+          </div>
+        </section>
+        <footer class="ps-footer">
+          <p>This is open source. <a href="https://github.com/bracketdash/quoridor">See it on GitHub</a></p>
+        </footer>
+      </div>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/playset@1/playset.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/playset@1/plugins/utils/playset-utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/minnie-max@7/minnie-max.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/minnie-max@7/minnie-max-controls.js"></script>
+    <script src="quoridor.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

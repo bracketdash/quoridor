@@ -1,0 +1,12 @@
+{
+  "name": "quoridor",
+  "private": true,
+  "description": "Play Quoridor, or set up a game in progress, and see the best step or wall: MinnieMax looks ahead to find it, or plays either side.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "playset": "^1.1.2",
+    "minnie-max": "^7.0.1"
+  }
+}
