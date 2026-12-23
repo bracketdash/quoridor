@@ -45,7 +45,11 @@
       </header>
       <div class="ps-container ps-panes">
         <div class="ps-pane">
-          <p class="ps-turn" id="status" aria-live="polite"></p>
+          <div class="turn-line">
+            <button type="button" class="ps-btn--icon" id="flip" aria-label="Turn the board around" title="Turn the board around"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V5" /><path d="M4 9l4-4 4 4" /><path d="M16 4v15" /><path d="M12 15l4 4 4-4" /></svg></button>
+            <p class="ps-turn" id="status" aria-live="polite"></p>
+            <button type="button" class="ps-btn--icon" id="undo" aria-label="Undo move" title="Undo move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4" /><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3" /></svg></button>
+          </div>
           <div class="sides" id="sides"></div>
           <div class="setup" id="setup" hidden>
             <div class="ps-segmented" id="brushes" role="group" aria-label="What a tap changes">

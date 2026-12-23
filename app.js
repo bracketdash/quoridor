@@ -1,10 +1,12 @@
 const Q = window.Quoridor;
-const STORAGE_KEY = "quoridor", WAYS_KEY = "quoridor-ways";
+const STORAGE_KEY = "quoridor", WAYS_KEY = "quoridor-ways", FLIP_KEY = "quoridor-flipped";
 const COLOR_CLASS = { b: "ps-dot--blue", r: "ps-dot--red" };
 const DIR_CLASS = { [Q.ACROSS]: "across", [Q.UPDOWN]: "updown" };
 
 const $ = (id) => document.getElementById(id);
 const boardEl = $("board"), statusEl = $("status"), sidesEl = $("sides"), hintEl = $("hint");
+const flipEl = document.getElementById("flip");
+const undoEl = document.getElementById("undo");
 const turnEl = $("switch-turn"), editEl = $("edit"), setupEl = $("setup"), brushesEl = $("brushes");
 const wallToolsEl = $("wall-tools"), placeEl = $("place"), turnWallEl = $("turn-wall"), cancelEl = $("cancel"), waysEl = $("ways");
 
@@ -39,16 +41,30 @@ function lastChange(minnie) {
   return !walls.length && moved.length === 1 ? { from: before.state.p[moved[0]] } : {};
 }
 
+/* ---------- which way up ---------- */
+
+let flipped = false; // is the board turned around, for someone sitting on the other side?
+
+/** These squares, or these crossings, in the order they're on the screen. */
+const inOrder = (list) => (flipped ? list.slice().reverse() : list);
+
+/** Show the board from Blue's side (false) or Red's (true). It's turned with CSS; Tab and the arrow keys follow the screen. */
+function turnAround(way) {
+  flipped = way;
+  boardEl.classList.toggle("flipped", flipped);
+  boardEl.prepend(...inOrder(squares), ...inOrder(crossings));
+}
+
 /* ---------- the keyboard ---------- */
 
 // Tab goes to the squares that can be stepped to. Arrow keys move over the whole board, square by
 // square, while a pawn is being put down, and between the crossings, where walls go, at any other time.
 const pawnKeys = Playset.grid.keys(boardEl, {
-  cells: () => squares,
+  cells: () => inOrder(squares),
   cols: Q.SIDE,
   to: () => (minnie.editing && brush !== "wall" ? undefined : -1),
 });
-Playset.grid.keys(boardEl, { cells: () => crossings, cols: Q.CROSS, skip: () => false });
+Playset.grid.keys(boardEl, { cells: () => inOrder(crossings), cols: Q.CROSS, skip: () => false });
 
 // One crossing takes Tab: the one the keyboard was on last.
 boardEl.addEventListener("focusin", (e) => {
@@ -119,6 +135,7 @@ function render(minnie) {
     el.disabled = !(targets.has(i) || color);
     let label = Q.squareName(i);
     if (who) label += `, ${Q.NAMES[who].toLowerCase()} pawn`;
+    if (last.from === i) label += ", last move: from here";
     if (color) label += `, put the ${Q.NAMES[brush].toLowerCase()} pawn here`;
     else if (targets.has(i)) label += ghost ? ", best move: step here" : ", step here";
     el.setAttribute("aria-label", label);
@@ -131,6 +148,7 @@ function render(minnie) {
     if (dir) drawWall({ at, dir }, last.wall === at ? "newest" : "");
     el.disabled = !wallsOn;
     let label = `Walls ${Q.crossName(at)}: ${dir === Q.ACROSS ? "a wall across" : dir ? "a wall up and down" : "none"}`;
+    if (last.wall === at) label += ", last move";
     if (trying && trying.at === at) label += `, trying one ${trying.dir === Q.ACROSS ? "across" : "up and down"}`;
     else if (best && best.at === at) label += `, best move: a wall ${best.dir === Q.ACROSS ? "across" : "up and down"} here`;
     el.setAttribute("aria-label", label);
@@ -160,6 +178,7 @@ function render(minnie) {
   turnWallEl.disabled = cancelEl.disabled = !trying;
 
   hintEl.textContent = hintText(minnie, state, player, { over, drawn, problem });
+  undoEl.disabled = !minnie.canUndo();
   turnEl.textContent = `${Q.NAMES[Q.enemy(s)]}'s turn instead`;
   turnEl.disabled = !minnie.editing && (over || minnie.isAiTurn());
   editEl.textContent = minnie.editing ? "Done" : "Edit board";
@@ -253,7 +272,8 @@ function play(minnie, move) {
 /** Where on the board a tap or the mouse is, in units: squares of 30, gaps of 8, 334 in all. */
 function placeOf(e) {
   const box = boardEl.getBoundingClientRect(), u = box.width / 334;
-  return { x: (e.clientX - box.left) / u, y: (e.clientY - box.top) / u };
+  const x = (e.clientX - box.left) / u, y = (e.clientY - box.top) / u;
+  return flipped ? { x: 334 - x, y: 334 - y } : { x, y };
 }
 
 /** The gap nearest a point: how far off it is, and the walls that could go there, the closest first. */
@@ -386,6 +406,7 @@ function pointAt(minnie, e) {
 }
 
 buildBoard();
+turnAround(Playset.store.read(FLIP_KEY, false) === true);
 waysEl.checked = Playset.store.read(WAYS_KEY, true) !== false;
 
 const minnie = new MinnieMax({
@@ -430,6 +451,12 @@ const minnie = new MinnieMax({
       Playset.store.write(WAYS_KEY, waysEl.checked);
       render(minnie);
     });
+    flipEl.addEventListener("click", () => {
+      turnAround(!flipped);
+      Playset.store.write(FLIP_KEY, flipped);
+      render(minnie);
+    });
+    undoEl.addEventListener("click", () => minnie.undo());
     turnEl.addEventListener("click", () => minnie.switchTurn());
     editEl.addEventListener("click", () => (minnie.editing ? stopEditing(minnie) : startEditing(minnie)));
     window.QuoridorApp = {
