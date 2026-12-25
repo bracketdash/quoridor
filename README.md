@@ -1,4 +1,4 @@
-# Quoridor Helper
+# Quoridor Trainer
 
 1. Go here: https://bracketdash.github.io/quoridor/
 2. Play the game as normal. Blue goes first, from the bottom to the top. Tap a dot to step there, or tap a gap between squares to try a wall. The wall shows in place, with how many steps it costs each side: tap it again to turn it, or tap another gap to move it, then tap Place wall. Pawns slide to their new square, and MinnieMax's walls slide into place. The last wall put down is edged in yellow, and the square a pawn has just left is outlined. The arrow at the top right switches between normal and fast animations. (If your device is set to reduce motion, the board just changes.) Sitting on Red's side? Tap the arrows above the board to turn it around.

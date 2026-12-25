@@ -474,7 +474,7 @@ waysEl.checked = Playset.store.read(WAYS_KEY, true) !== false;
 const minnie = new MinnieMax({
   el: document.querySelector(".minniemax"),
   localStorageKey: STORAGE_KEY,
-  forceHighlight: "This helper is for finding good moves. It isn't a replacement for Quoridor, so the best move always shows. To play without it, get the real game.",
+  forceHighlight: "This trainer is for finding good moves. It isn't a replacement for Quoridor, so the best move always shows. To play without it, get the real game.",
   initialState: Q.initialState(),
   getMoves: ({ state, player }) => Q.getMoves(state, player),
   getNextState: ({ state, player, move }) => Q.getNextState(state, player, move),
