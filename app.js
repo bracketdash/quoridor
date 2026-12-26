@@ -10,6 +10,7 @@ const undoEl = document.getElementById("undo");
 const turnEl = $("switch-turn"), editEl = $("edit"), setupEl = $("setup"), brushesEl = $("brushes");
 const wallToolsEl = $("wall-tools"), placeEl = $("place"), turnWallEl = $("turn-wall"), cancelEl = $("cancel"), waysEl = $("ways");
 
+let tools = null;    // the buttons beside the board
 let scores = null;   // MinnieMax's moves with their scores, best first, for the position shown
 let brush = "wall";  // what a tap puts down while the board is being edited: "wall", "b" or "r"
 let trying = null;   // the wall being tried out, { at, dir }, before it's placed
@@ -186,12 +187,7 @@ function render(minnie) {
   turnWallEl.disabled = cancelEl.disabled = !trying;
 
   hintEl.textContent = hintText(minnie, state, player, { over, drawn, problem });
-  undoEl.disabled = !minnie.canUndo();
-  turnEl.textContent = `${Q.NAMES[Q.enemy(s)]}'s turn instead`;
-  turnEl.disabled = !minnie.editing && (over || minnie.isAiTurn());
-  editEl.textContent = minnie.editing ? "Done" : "Edit board";
-  editEl.disabled = minnie.editing ? !!Q.boardProblem(minnie.editing.state.p, minnie.editing.state.walls) : minnie.isAiTurn();
-  editEl.classList.toggle("ps-btn--primary", !!minnie.editing);
+  tools?.show();
 
   pawnKeys.keep(); // a square that was stepped to is off now, so the keyboard goes to the nearest one that isn't
 }
@@ -255,39 +251,22 @@ function hintText(minnie, state, player, { over, drawn, problem }) {
 
 /* ---------- showing a move happen ---------- */
 
-/** How many times normal speed to play: the switch in the header (speed.js, shared by all the apps). */
-const rate = () => window.AnimationSpeed?.rate() ?? 1;
-const isCalm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 let played = null; // the move just tapped in, for animate()
-let seen = null;   // the last step drawn, so only a new move is animated
-let moving = [];   // the animations running now
+// The board is up to date before anything moves, so motion.stop() just leaves it as it is.
+const motion = Playset.motion();
 
-function run(el, frames, options) {
-  const a = el.animate(frames, { fill: "backwards", ...options });
-  a.playbackRate = rate();
-  moving.push(a);
-  return a;
-}
-
-/** Stop what's playing: the board is up to date already, so it's just drawn as it is. */
-function stopMoving() {
-  moving.forEach((a) => a.cancel());
-  moving = [];
-}
 
 /**
  * Show the last move happening: the pawn slides over, or the wall slides along its gap into place. The
  * board underneath is already up to date. Only for a new move, not for Undo, editing or a reload.
  */
-function animate(minnie) {
-  const { history } = minnie;
-  const now = history[history.length - 1], before = history[history.length - 2];
-  if (now === seen) return; // only a setting changed
-  const isNew = !!before && before === seen, mine = played;
-  seen = now;
+function animate(minnie, { stepped, before }) {
+  if (!stepped) return; // only a setting changed
+  const mine = played;
   played = null;
-  stopMoving();
-  if (!isNew || isCalm()) return;
+  motion.stop();
+  if (!before || Playset.calm()) return;
+  const now = minnie.getState();
   const { wall, from } = lastChange(minnie), k = before.player - 1;
   const move = wall !== undefined ? { at: wall, dir: +now.state.walls[wall] } : { to: now.state.p[k] };
   if (now.player === before.player || !Q.isLegal(before.state, before.player, move)) return; // the board was edited, or the turn handed over
@@ -297,23 +276,20 @@ function animate(minnie) {
     // Your own wall is there already, from trying it out: it only drops in. MinnieMax's comes from its own side.
     const el = [...boardEl.querySelectorAll(".wall")].find((w) => w.dataset.wall === `${move.at} ${move.dir}`);
     const u = boardEl.clientWidth / 334, way = (k ? -57 : 57) * u;
-    run(el, mine ? [{ scale: "1.12" }, { scale: "1" }] : [{ translate: move.dir === Q.ACROSS ? `${way}px 0px` : `0px ${way}px`, opacity: 0 }, { translate: "0px 0px" }],
+    motion.run(el, mine ? [{ scale: "1.12" }, { scale: "1" }] : [{ translate: move.dir === Q.ACROSS ? `${way}px 0px` : `0px ${way}px`, opacity: 0 }, { translate: "0px 0px" }],
       { duration: mine ? 180 : SLIDE, easing: "ease-out" });
   } else {
     const a = squares[from], z = squares[move.to];
-    run(z.firstChild, [{ translate: `${a.offsetLeft - z.offsetLeft}px ${a.offsetTop - z.offsetTop}px`, zIndex: 5 }, { translate: "0px 0px", zIndex: 5 }], { duration: SLIDE, easing: "ease-in-out" });
+    motion.run(z.firstChild, [{ translate: `${a.offsetLeft - z.offsetLeft}px ${a.offsetTop - z.offsetTop}px`, zIndex: 5 }, { translate: "0px 0px", zIndex: 5 }], { duration: SLIDE, easing: "ease-in-out" });
   }
-  minnie.minMoveTime = (SLIDE + 300) / rate(); // MinnieMax's next move waits for this one to play out
+  minnie.minMoveTime = (SLIDE + 300) / Playset.speed.rate(); // MinnieMax's next move waits for this one to play out
 }
 
 /* ---------- thinking ---------- */
 
 function think(minnie) {
-  scores = null;
   trying = null;
-  render(minnie);
-  minnie.getSuggestions().then((moves) => {
-    if (!moves) return; // nothing to show, or the board has changed since
+  minnie.suggest((moves) => { // at once with none, then again with some to show
     scores = moves;
     render(minnie);
   });
@@ -442,7 +418,7 @@ function startEditing(minnie) {
 /** Keep the edited board as a new step, so Undo brings back the old one. */
 function stopEditing(minnie) {
   const { p, walls, left } = minnie.editing.state;
-  if (!Q.boardProblem(p, walls)) minnie.stopEditing({ p, walls, left, w: "" });
+  minnie.stopEditing({ p, walls, left, w: "" });
 }
 
 /** With a mouse, a faint wall shows where a click would try one. */
@@ -482,9 +458,9 @@ const minnie = new MinnieMax({
   isGameOver: ({ state }) => Q.isOver(state),
   getStateKey: ({ state, player }) => Q.keyOf(state, player),
   isValidState: ({ state }) => Q.isValid(state),
-  onChange: ({ minnie }) => {
+  onChange: ({ minnie, ...change }) => {
     think(minnie);
-    animate(minnie);
+    animate(minnie, change);
   },
   onReady: ({ minnie }) => {
     boardEl.addEventListener("click", (e) => (minnie.editing ? paint : tap)(minnie, e));
@@ -526,15 +502,20 @@ const minnie = new MinnieMax({
       render(minnie);
     });
     flipEl.addEventListener("click", () => {
-      stopMoving();
+      motion.stop();
       turnAround(!flipped);
       Playset.store.write(FLIP_KEY, flipped);
       render(minnie);
     });
-    undoEl.addEventListener("click", () => minnie.undo());
-    turnEl.addEventListener("click", () => minnie.switchTurn());
-    editEl.addEventListener("click", stopMoving);
-    editEl.addEventListener("click", () => (minnie.editing ? stopEditing(minnie) : startEditing(minnie)));
+    editEl.addEventListener("click", motion.stop);
+    tools = MinnieMax.bindTools(minnie, {
+      undo: undoEl, turn: turnEl, edit: editEl,
+      turnText: (player) => `${Q.NAMES[Q.symbolOf(player)]}'s turn instead`,
+      canTurn: () => !!minnie.editing || !(Q.isOver(current(minnie).state) || minnie.isDrawByRepetition()),
+      canFinish: () => !Q.boardProblem(minnie.editing.state.p, minnie.editing.state.walls),
+      onEdit: () => startEditing(minnie),
+      onDone: () => stopEditing(minnie),
+    });
     window.QuoridorApp = {
       minnie, play,
       get scores() { return scores; },

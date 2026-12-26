@@ -6,9 +6,9 @@
     <title>Quoridor Trainer</title>
     <meta name="description" content="Play Quoridor, or set up a game in progress, and see the best step or wall: MinnieMax looks ahead to find it, or plays either side." />
     <link rel="icon" href="https://bracketdash.github.io/hatchlings/images/egg.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/playset@^1.3/playset.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/playset@^1.6/playset.css" />
     <link rel="stylesheet" href="https://bracketdash.github.io/hatchlings/plugs.css" />
-    <link rel="stylesheet" href="styles.css?v=62e1964c" />
+    <link rel="stylesheet" href="styles.css?v=9910513e" />
     <script>try { document.documentElement.dataset.psTheme = localStorage.getItem("ps-theme") || "auto"; } catch (e) { document.documentElement.dataset.psTheme = "auto"; }</script>
     <meta name="theme-color" content="#28343f" />
   </head>
@@ -40,15 +40,16 @@
               <li>Don't use up your walls early. The player with the last few often decides how it ends.</li>
             </ul>
           </ps-help>
+          <ps-speed-toggle></ps-speed-toggle>
           <ps-theme-toggle></ps-theme-toggle>
         </div>
       </header>
       <div class="ps-container ps-panes">
         <div class="ps-pane">
-          <div class="turn-line">
+          <div class="ps-turn-line">
             <button type="button" class="ps-btn--icon" id="flip" aria-label="Turn the board around" title="Turn the board around"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V5" /><path d="M4 9l4-4 4 4" /><path d="M16 4v15" /><path d="M12 15l4 4 4-4" /></svg></button>
             <p class="ps-turn" id="status" aria-live="polite"></p>
-            <button type="button" class="ps-btn--icon" id="undo" aria-label="Undo move" title="Undo move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4" /><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3" /></svg></button>
+            <button type="button" class="ps-btn--icon ps-narrow-only" id="undo" aria-label="Undo move" title="Undo move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4" /><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3" /></svg></button>
           </div>
           <div class="sides" id="sides"></div>
           <div class="board" id="board" role="group" aria-label="Board"></div>
@@ -94,12 +95,11 @@
         </footer>
       </div>
     </main>
-    <script src="https://cdn.jsdelivr.net/npm/playset@^1.3/playset.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/playset@^1.3/plugins/utils/playset-utils.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/minnie-max@^7.2/minnie-max.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/minnie-max@^7.2/minnie-max-controls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/playset@^1.6/playset.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/playset@^1.6/plugins/utils/playset-utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/minnie-max@^7.3/minnie-max.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/minnie-max@^7.3/minnie-max-controls.js"></script>
     <script src="quoridor.js?v=598069fb"></script>
-    <script src="https://bracketdash.github.io/hatchlings/speed.js"></script>
-    <script src="app.js?v=5756bcc8"></script>
+    <script src="app.js?v=a5ea798f"></script>
   </body>
 </html>
