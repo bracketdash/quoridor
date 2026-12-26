@@ -148,8 +148,10 @@
   display: flex;
   font-size: var(--ps-text-sm);
   gap: var(--ps-space-2) var(--ps-space-5);
+  align-items: center;
   justify-content: center;
   margin-bottom: var(--ps-space-4);
+  min-height: 38px;
 }
 
 .side {
@@ -163,8 +165,9 @@
 
 .side .ps-dot { --ps-dot-size: 14px; }
 
+/* Where the wall buttons are in a game, so the board stays put. */
 .setup {
-  margin: 0 auto var(--ps-space-4);
+  margin: var(--ps-space-4) auto 0;
   max-width: 334px;
 }
 
@@ -234,6 +237,5 @@
 
 /* On a wide screen the board shrinks to fit the window, so that the line under it is on the screen too. */
 @media (min-width: 960px) {
-  .board { --u: clamp(0.65px, calc((100dvh / var(--ps-zoom) - 261px) / 334), 1px); }
-  .board.editing { --u: clamp(0.65px, calc((100dvh / var(--ps-zoom) - 298px) / 334), 1px); }
+  .board { --u: clamp(0.65px, calc((100dvh / var(--ps-zoom) - 273px) / 334), 1px); }
 }
